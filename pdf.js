@@ -166,9 +166,9 @@ function render(D,y,m,urls,draft){
   const sheet=(inner,cls="")=>`<section class="sheet ${cls}">${inner}</section>`;
 
   // ---------- ปก ----------
-  const cover=`<section class="cover">
+  const cover=`<section class="cover"><img class="cv-photo" src="cover.jpg" alt=""><i class="cv-wash"></i>
    <div class="cv-top"><img src="logo-smart.png" alt="บริษัท สมาร์ท เทอร์มินอล คอร์ปอเรชั่น จำกัด"><i class="cv-div"></i><img class="mrta" src="logo-mrta.png" alt="การรถไฟฟ้าขนส่งมวลชนแห่งประเทศไทย"></div>
-   <div class="cv-hero"><img class="cv-photo" src="cover.jpg" alt="">
+   <div class="cv-hero">
     <svg class="cv-sw l" viewBox="0 0 400 200" preserveAspectRatio="none"><path d="M0 128 C110 160 250 180 400 190 L400 200 L0 200 Z" fill="#fff"/><path d="M0 114 C110 146 250 166 400 178 L400 190 C250 180 110 160 0 128 Z" fill="#6d2b91"/><path d="M0 100 C110 132 250 152 400 166 L400 178 C250 166 110 146 0 114 Z" fill="#1b2a6b"/></svg>
     <svg class="cv-sw r" viewBox="0 0 400 200" preserveAspectRatio="none"><path d="M400 72 C290 40 150 20 0 10 L0 0 L400 0 Z" fill="#fff"/><path d="M400 86 C290 54 150 34 0 24 L0 10 C150 20 290 40 400 72 Z" fill="#6d2b91"/><path d="M400 100 C290 68 150 48 0 38 L0 24 C150 34 290 54 400 86 Z" fill="#1b2a6b"/></svg>
    </div>
@@ -180,7 +180,7 @@ function render(D,y,m,urls,draft){
     <div class="cv-line"><i></i>วันที่ 1 – ${days} ${esc(MONTHS[m-1])} ${y+543}</div>
     <div class="cv-who"><div><span>เสนอ</span><b>การรถไฟฟ้าขนส่งมวลชนแห่งประเทศไทย (รฟม.)</b></div><div class="red"><span>จัดทำโดย</span><b>บริษัท สมาร์ท เทอร์มินอล คอร์ปอเรชั่น จำกัด</b></div></div>
    </div>
-   <div class="cv-info"><div><span>สัญญาเลขที่</span><b>${esc(s.contract_no||"–")}${D.rep&&D.rep.installment_no?` · งวดที่ ${D.rep.installment_no}`:""}</b></div><div><span>เลขที่เอกสาร</span><b>${esc(docNo)}</b></div><div><span>วันที่จัดทำ</span><b>${esc(prepared)}</b></div></div>
+   <div class="cv-info"><div><span>สัญญาเลขที่</span><b>${esc(s.contract_no||"–")}${D.rep&&D.rep.installment_no?` · งวดที่ ${D.rep.installment_no}`:""}</b>${s.contract_date?`<em class="cv-cd">ลงวันที่ ${+s.contract_date.slice(8,10)} ${MONTHS[+s.contract_date.slice(5,7)-1]} ${+s.contract_date.slice(0,4)+543}</em>`:""}</div><div><span>เลขที่เอกสาร</span><b>${esc(docNo)}</b></div><div><span>วันที่จัดทำ</span><b>${esc(prepared)}</b></div></div>
    <div class="cover-bar"></div></section>`;
 
   // ---------- สรุปภาพรวม ----------
