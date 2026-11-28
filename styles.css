@@ -270,3 +270,11 @@ nav button{flex:1;font-size:11px;color:var(--mute);min-height:48px}nav button b{
  .menu{grid-template-columns:repeat(6,1fr)!important}
  .toast{bottom:28px}
 }
+
+/* ตัวอย่างรายงานบนหน้าจอ (ก่อนพิมพ์) */
+#pvbar{position:fixed;left:0;right:0;top:0;z-index:99;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;padding:10px 14px;background:#1b1250;color:#fff;font-size:16px}
+#pvbar button{border:0;border-radius:99px;padding:9px 16px;margin-left:8px;font:inherit;font-weight:700;background:#fff;color:#1b1250}
+#pvbar small{flex-basis:100%;opacity:.85;font-size:13px}
+.pvmode #print{display:block!important;position:fixed;left:0;right:0;bottom:0;top:56px;overflow:auto;z-index:98;background:#e9e6f5;padding:10px;-webkit-overflow-scrolling:touch}
+.pvmode #print .sheet{background:#fff;margin:0 auto 12px;box-shadow:0 2px 10px #0003;max-width:100%;overflow:auto}
+@media print{#pvbar{display:none!important}.pvmode #print{position:static!important;overflow:visible!important;padding:0!important;background:none!important}.pvmode #print .sheet{box-shadow:none;margin:0;max-width:none;overflow:visible}}
