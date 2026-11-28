@@ -236,6 +236,7 @@ function render(D,y,m,urls,draft){
    photoGrid(D.rem.map(r=>({col:"remittance_id",id:r.id,label:"หลักฐานการนำส่ง",date:r.remitted_on?fdate(r.remitted_on):""})))+
    `<div class="sec-h gap"><span class="n">1.5</span><h2>ปัญหาที่พบ ข้อร้องเรียน และทรัพย์สิน</h2></div>`+
    (D.cmp.length?T(["วันรับเรื่อง","สถานที่","รายละเอียด","สาเหตุ","ผลดำเนินการ","สถานะ"],D.cmp.map(c=>{const z=cStat(c);return {raw:1,c:[esc(fdate(c.received_on)),esc(c.location||"–"),esc(c.detail),esc(c.cause||"–"),esc([c.responsible,c.action_result].filter(Boolean).join(": ")||"–"),st(z[0],z[1])]}})):(declStatus(D,"complaint",0,y,m)||""))+
+   photoGrid(D.cmp.filter(c=>imgsOf("complaint_id",c.id).length).map(c=>({col:"complaint_id",id:c.id,label:"ข้อร้องเรียน "+((c.detail||"").slice(0,30)),date:fdate(c.received_on)})))+
    `<h3 class="sub">ทรัพย์สินพบ/หาย</h3>`+(D.lost.length?T(["วันที่","ประเภท","รายการ","ส่งมอบแก่","วันส่งคืน"],D.lost.map(l=>[fdate(l.event_date),l.kind==="found"?"พบ":"หาย",l.item,l.handed_to,l.returned_on?fdate(l.returned_on):""])):(declStatus(D,"lost_property",0,y,m)||"")));
 
   // ---------- ส่วนที่ 2 และภาคผนวก (ส่วนที่ไม่มีข้อมูลรวมไว้หน้าเดียว) ----------

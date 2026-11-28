@@ -209,7 +209,7 @@ const V = {
  me(){
   $("#main").innerHTML=`<div class="card" style="margin-top:44px"><b>${esc(S.email)}</b>
    <p class="note">บทบาท: ${S.roles.map(r=>esc(ROLE_TH[r]||r)).join(", ")}</p></div>
-   <div class="card" id="fpBox" style="margin:0 0 12px"></div><button class="btn alt" id="out">ออกจากระบบ</button><p class="muted" style="text-align:center;font-size:12px;margin-top:10px">เวอร์ชันแอป v55</p>`;
+   <div class="card" id="fpBox" style="margin:0 0 12px"></div><button class="btn alt" id="out">ออกจากระบบ</button><p class="muted" style="text-align:center;font-size:12px;margin-top:10px">เวอร์ชันแอป v56</p>`;
   if(window.fontPicker) fontPicker($("#fpBox"));
   $("#out").onclick=async()=>{await sb.auth.signOut();location.reload()};
  }
