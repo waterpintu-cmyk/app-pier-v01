@@ -279,7 +279,7 @@ async function buildReport({y,m},draft){
   await Promise.all([...box.querySelectorAll("img")].map(i=>(i.complete?Promise.resolve():new Promise(r=>{i.onload=i.onerror=r})).then(()=>i.decode?i.decode().catch(()=>{}):0)));
   await document.fonts.ready; return D;
 }
-function closePreview(){document.body.classList.remove("pvmode");const b=document.getElementById("pvbar");if(b)b.remove()}
+function closePreview(){window.onresize=null;document.body.classList.remove("pvmode");const b=document.getElementById("pvbar");if(b)b.remove()}
 async function printReport(draft){
   try{
     await buildReport(S.period,draft);
@@ -288,6 +288,8 @@ async function printReport(draft){
     const sa=window.navigator.standalone||matchMedia("(display-mode: standalone)").matches;
     bar.innerHTML=`<b>ตัวอย่างรายงาน${draft?" (ฉบับร่าง)":""}</b><span><button id="pvPrint">พิมพ์ / บันทึก PDF</button><button id="pvClose">ปิด</button></span>${sa?`<small>ถ้ากดพิมพ์แล้วไม่มีอะไรขึ้น (แอปที่เพิ่มในหน้าจอโฮม): เปิดเว็บแอปใน Safari แล้วกดแชร์ › พิมพ์</small>`:""}`;
     document.body.appendChild(bar);document.body.classList.add("pvmode");
+    const fit=()=>{const e=$("#print"); if(e) e.style.setProperty("--pvz",String(Math.max(.5,(innerWidth-20)/459)))};
+    fit(); window.onresize=fit;
     $("#print").scrollTop=0;
     $("#pvClose").onclick=closePreview;
     $("#pvPrint").onclick=()=>{try{window.print()}catch(e){toast("พิมพ์ไม่ได้บนอุปกรณ์นี้")}};
