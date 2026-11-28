@@ -28,6 +28,11 @@ function readField(f){
   return v===""?null:v;
 }
 
+async function loadPhotos(cfg,id){
+  const {data}=await sb.from("attachments").select("storage_path").eq(cfg.photos,id).order("created_at");
+  const out=[]; for(const a of (data||[]).slice(0,6)){ const d=await sb.storage.from("attachments").download(a.storage_path); if(d.data) out.push(d.data); }
+  return out;
+}
 // cfg: {table,title,fields,query(q,[a,b]),label(r)->[หัวข้อ,รอง,ขวา,สี],canW,check(o,row)->ข้อความผิดพลาด,def(),noMonth,after(saved,o,row)}
 async function crud(host,cfg,back){
   const w=cfg.canW();
@@ -48,11 +53,15 @@ async function crud(host,cfg,back){
     const ro=!w, vals=row||(cfg.def?cfg.def():{});
     if(cfg.prep) await cfg.prep(row,vals);
     host.innerHTML=`<button class="btn alt" id="cbk" style="margin:0 0 12px">‹ กลับรายการ</button><div class="card">
-     ${cfg.fields.map(f=>fieldHtml(f,vals[f.k])).join("")}<div class="err" id="cerr"></div>
+     ${cfg.fields.map(f=>fieldHtml(f,vals[f.k])).join("")}
+     ${cfg.photos&&!ro?`<label class="l" for="c_ph">แนบรูปภาพ (ใบเสร็จ/หลักฐาน — ถ่ายภาพหรือเลือกไฟล์ สูงสุด 5 รูป)</label><input class="in" id="c_ph" type="file" accept="image/*" multiple style="padding-top:12px"><div id="c_prev" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"></div>`:""}
+     ${cfg.slip&&row?`<button class="btn alt" id="cslip" style="background:#06c755;color:#fff;margin-top:12px">สลิป / ส่งไป LINE</button>`:""}<div class="err" id="cerr"></div>
      ${ro?`<p class="note">ดูอย่างเดียว (ไม่มีสิทธิ์แก้ไข)</p>`:`<button class="btn" id="csv">${row?"บันทึกการแก้ไข":"บันทึก"}</button>${row?`<button class="btn alt" id="cdel" style="color:#c0392b">ลบรายการนี้</button>`:""}`}</div>`;
     if(ro) host.querySelectorAll("input,select").forEach(x=>x.disabled=true);
     $("#cbk").onclick=list;
+    if($("#cslip")) $("#cslip").onclick=async()=>{ try{ $("#cslip").disabled=true; await cfg.slip(row,await loadPhotos(cfg,row.id)); }catch(e){toast("สร้างสลิปไม่สำเร็จ: "+e.message)} $("#cslip").disabled=false; };
     if(ro) return;
+    if($("#c_ph")) $("#c_ph").onchange=()=>{ const fs=[...$("#c_ph").files].slice(0,5), pv=$("#c_prev"); pv.innerHTML=""; fs.forEach(f=>{const i=document.createElement("img");i.src=URL.createObjectURL(f);i.style.cssText="width:72px;height:72px;object-fit:cover;border-radius:10px;border:1px solid var(--line)";pv.appendChild(i)}); if($("#c_ph").files.length>5) toast("แนบได้สูงสุด 5 รูป ใช้ 5 รูปแรก"); };
     $("#csv").onclick=async()=>{
       const o={station_id:S.station.id}, e=$("#cerr"); e.textContent="";
       for(const f of cfg.fields){ if(f.t==="fees") continue; o[f.k]=readField(f); if(f.req&&(o[f.k]===null||o[f.k]==="")) return e.textContent=`กรอก "${f.l}"`; }
@@ -62,7 +71,15 @@ async function crud(host,cfg,back){
       const r=row?await sb.from(cfg.table).update(o).eq("id",row.id).select().single():await sb.from(cfg.table).insert(o).select().single();
       if(r.error){$("#csv").disabled=false;return toast(dbMsg(r.error))}
       if(cfg.after){const m=await cfg.after(r.data,o,row,extra); if(m){$("#csv").disabled=false;return toast(m)}}
-      toast("บันทึกแล้ว"); cfg.reload();
+      let blobs=null, fail=0;
+      if(cfg.photos){ const fs=$("#c_ph")?[...$("#c_ph").files].slice(0,5):[]; blobs=row?await loadPhotos(cfg,r.data.id):[];
+        for(const f of fs){ const blob=await resizeJpeg(f), path=`${S.station.id}/${r.data.id}/${crypto.randomUUID()}.jpg`;
+          const up=await sb.storage.from("attachments").upload(path,blob,{contentType:"image/jpeg"});
+          const ins=up.error?{error:up.error}:await sb.from("attachments").insert({station_id:S.station.id,storage_path:path,file_name:f.name,mime_type:"image/jpeg",captured_at:new Date(f.lastModified).toISOString(),[cfg.photos]:r.data.id});
+          if(ins.error){fail++; if(!up.error) await sb.storage.from("attachments").remove([path]);} else blobs.push(blob); } }
+      toast(fail?`บันทึกแล้ว แต่แนบรูปไม่สำเร็จ ${fail} ไฟล์ (เปิดรายการแล้วแนบใหม่)`:"บันทึกแล้ว");
+      cfg.reload();
+      if(cfg.slip){ try{ await cfg.slip(r.data,blobs||[]) }catch(e){ toast("สร้างสลิปไม่สำเร็จ: "+e.message) } }
     };
     if($("#cdel")) $("#cdel").onclick=async()=>{
       if(!confirm("ลบรายการนี้? (การลบถูกบันทึกในประวัติการแก้ไข)")) return;
@@ -106,7 +123,7 @@ V.mnt=()=>page("ซ่อมบำรุง",[["งานซ่อม",{
 let FEES=[];
 V.fee=()=>page("ค่าธรรมเนียม",[
  ["ค่าธรรมเนียม",{
-  table:"pier_fees",title:"ค่าธรรมเนียมที่เก็บ",add:"บันทึกค่าธรรมเนียม",canW:W_FIN,
+  table:"pier_fees",title:"ค่าธรรมเนียมที่เก็บ",add:"บันทึกค่าธรรมเนียม",canW:W_FIN,photos:"pier_fee_id",slip:(rec,blobs)=>window.showFeeSlip(rec,blobs),
   query:(q,[a,b])=>q.gte("fee_date",a).lte("fee_date",b).order("fee_date",{ascending:false}),
   def:()=>({fee_date:ymd(bkk()),boat_count:1}),
   fields:[{k:"fee_date",l:"วันที่",t:"date",req:1},{k:"requester",l:"ผู้ขอใช้/ผู้ชำระ"},{k:"boat_size",l:"ขนาดเรือ",req:1,ph:"เช่น ไม่เกิน 10 เมตร"},{k:"boat_count",l:"จำนวนเรือ",t:"num",req:1},{k:"amount",l:"จำนวนเงิน (บาท)",t:"num",req:1}],

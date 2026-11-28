@@ -1,7 +1,7 @@
-@font-face{font-family:ItimLocal;src:url(fonts/Itim-Regular.ttf);font-weight:400 700;font-display:swap}
-@font-face{font-family:ComicNeueLocal;src:url(fonts/ComicNeue-Regular.ttf);font-weight:400;font-display:swap}
-@font-face{font-family:ComicNeueLocal;src:url(fonts/ComicNeue-Bold.ttf);font-weight:700;font-display:swap}
-:root{--font:"Comic Sans MS","Comic Sans",ComicNeueLocal,ItimLocal,system-ui,sans-serif;--navy:#1b2a6b;--navy2:#5a2a8c;--bg:#f5f3fb;--card:#fff;--ink:#1c1f3a;--mute:#6e6a8c;--line:#e4e0f0;--mint:#2fbf8f;--red:#d9534f;--tint:#ece9f8}
+@font-face{font-family:SarabunLocal;src:url(fonts/Sarabun-Regular.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:SarabunLocal;src:url(fonts/Sarabun-SemiBold.woff2) format("woff2");font-weight:500 600;font-display:swap}
+@font-face{font-family:SarabunLocal;src:url(fonts/Sarabun-Bold.woff2) format("woff2");font-weight:700 900;font-display:swap}
+:root{--font:SarabunLocal,"Sarabun",system-ui,sans-serif;--navy:#1b2a6b;--navy2:#5a2a8c;--bg:#f5f3fb;--card:#fff;--ink:#1c1f3a;--mute:#6e6a8c;--line:#e4e0f0;--mint:#2fbf8f;--red:#d9534f;--tint:#ece9f8}
 :root[data-theme="dark"]{--bg:#0e0b24;--card:#1a1638;--ink:#ece8fb;--mute:#9c97bf;--line:#2a2552;--tint:#241f4a;--wm:.2;color-scheme:dark}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e0b24;--card:#1a1638;--ink:#ece8fb;--mute:#9c97bf;--line:#2a2552;--tint:#241f4a;--wm:.2;color-scheme:dark}}
 :root{--wm:.13}
@@ -21,7 +21,7 @@ button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
 .stage>*{position:absolute}
 .fld{left:19.9%;width:60.3%;height:5.1%;border-radius:2.2%/36%;background:#e6e9ee;display:flex;align-items:center;gap:3%;padding:0 4%}
 .fld svg{width:6%;flex:none;stroke:#0c2455;fill:none;stroke-width:1.8}
-.fld input{flex:1;min-width:0;border:0;background:none;font:500 clamp(14px,4vw,17px) 'Comic Sans MS','Comic Sans',ComicNeueLocal,ItimLocal,sans-serif;color:#0c2455}
+.fld input{flex:1;min-width:0;border:0;background:none;font:500 clamp(14px,4vw,17px) var(--font);color:#0c2455}
 #e1{top:66.1%}#e2{top:72.7%}
 #go{left:19.7%;width:60.6%;top:82.3%;height:5.7%;border-radius:99px;color:transparent}
 #forgot{left:60%;top:79.4%;width:20%;height:2.6%;color:transparent}
@@ -92,10 +92,10 @@ nav button{flex:1;font-size:11px;color:var(--mute);min-height:48px}nav button b{
 @media(max-width:360px){.menu{grid-template-columns:repeat(2,1fr)!important}.neon2{font-size:19px}}
 @media(max-height:480px) and (orientation:landscape){.top{padding-bottom:46px}}
 /* ---------- รายงาน PDF (พิมพ์จากเบราว์เซอร์ → บันทึกเป็น PDF ฝังฟอนต์) — รูปแบบตามดีไซน์ฉบับปรับปรุง ---------- */
-@font-face{font-family:ReportThai;src:url(fonts/Loma.otf);font-weight:400}
-@font-face{font-family:ReportThai;src:url(fonts/Loma-Bold.otf);font-weight:700}
+@font-face{font-family:ReportThai;src:url(fonts/Sarabun-Regular.woff2) format("woff2");font-weight:400}
+@font-face{font-family:ReportThai;src:url(fonts/Sarabun-Bold.woff2) format("woff2");font-weight:700}
 #print{display:none;--ink:#1f1f33;--muted:#62627a;--line:#d9d9e3;--tint:#f3f3f8;--navy:#1b2a6b;--red:#6d2b91;--bronze:#9b6fc0;--bronze-soft:#f1eaf7;--ok:#2f7d5b;--warn:#b7791f;--crit:#c0392b;
- font-family:ReportThai,'Noto Sans Thai',sans-serif;color:var(--ink);font-size:12.5px;line-height:1.6;background:#fff}
+ font-family:ReportThai,sans-serif;color:var(--ink);font-size:12.5px;line-height:1.6;background:#fff}
 #print,#print *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 @page{size:A4;margin:14mm 12mm 16mm;@bottom-center{content:"หน้า " counter(page);font-family:ReportThai;font-size:9pt;color:#62627a}}
 @page cover{size:A4;margin:0;@bottom-center{content:none}}

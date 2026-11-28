@@ -129,8 +129,10 @@ const V = {
    <div class="grid2">${f("fe","เรือไฟฟ้า (คน)","electric_pax")}${f("fx","เรือด่วน (คน)","express_pax")}${f("fm","เร่งด่วนเช้า","morning_peak")}${f("fv","เร่งด่วนเย็น","evening_peak")}${f("fhr","HEAVEN GATE (รอบ)","heaven_gate_rounds")}${f("fhp","HEAVEN GATE (คน)","heaven_gate_pax")}</div>
    <div class="err" id="r2"></div>
    <label class="l" for="fn">หมายเหตุ</label><input class="in" id="fn" value="${esc(r.note||"")}" ${w?"":"disabled"}>
+   <button class="btn alt" id="slp" style="background:#06c755;color:#fff;margin-bottom:8px">สลิป / ส่งไป LINE</button>
    ${w?`<button class="btn" id="sv">บันทึกการแก้ไข</button>`:`<p class="note">ดูอย่างเดียว (ไม่มีสิทธิ์แก้ไข)</p>`}</div>`;
   $("#ft").value=r.day_type; $("#bk").onclick=()=>go("home");
+  $("#slp").onclick=async()=>{try{await showSlip(r)}catch(e){toast("สร้างสลิปไม่สำเร็จ: "+e.message)}};
   if(w) $("#sv").onclick=async()=>{
    const v=id=>$(id).value, n=id=>v(id)===""?NaN:Number(v(id));
    const u={day_type:v("#ft"),electric_pax:n("#fe"),express_pax:n("#fx"),morning_peak:n("#fm"),evening_peak:n("#fv"),heaven_gate_rounds:n("#fhr"),heaven_gate_pax:n("#fhp"),note:v("#fn").trim()||null};
@@ -143,7 +145,7 @@ const V = {
    const {error}=await sb.from("passenger_logs").update(u).eq("id",r.id);
    $("#sv").disabled=false;
    if(error) return toast(dbMsg(error));
-   toast("บันทึกการแก้ไขแล้ว"); go("home"); showSlip({...r,...u});
+   toast("บันทึกการแก้ไขแล้ว"); go("home"); try{await showSlip({...r,...u})}catch(e){toast("สร้างสลิปไม่สำเร็จ: "+e.message)}
   };
  },
  add(){
@@ -207,7 +209,8 @@ const V = {
  me(){
   $("#main").innerHTML=`<div class="card" style="margin-top:44px"><b>${esc(S.email)}</b>
    <p class="note">บทบาท: ${S.roles.map(r=>esc(ROLE_TH[r]||r)).join(", ")}</p></div>
-   <button class="btn alt" id="out">ออกจากระบบ</button><p class="muted" style="text-align:center;font-size:12px;margin-top:10px">เวอร์ชันแอป v47</p>`;
+   <div class="card" id="fpBox" style="margin:0 0 12px"></div><button class="btn alt" id="out">ออกจากระบบ</button><p class="muted" style="text-align:center;font-size:12px;margin-top:10px">เวอร์ชันแอป v51</p>`;
+  if(window.fontPicker) fontPicker($("#fpBox"));
   $("#out").onclick=async()=>{await sb.auth.signOut();location.reload()};
  }
 };
@@ -227,7 +230,7 @@ async function savePassenger(){
   const {error}=await sb.from("passenger_logs").insert(row);
   $("#sv").disabled=false;
   if(error) return toast(dbMsg(error));     // ไม่ล้างฟอร์ม ข้อมูลที่กรอกไม่หาย
-  toast("บันทึกแล้ว"); go("home"); showSlip(row);
+  toast("บันทึกแล้ว"); go("home"); try{await showSlip(row)}catch(e){toast("สร้างสลิปไม่สำเร็จ: "+e.message)}
 }
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
 boot();
