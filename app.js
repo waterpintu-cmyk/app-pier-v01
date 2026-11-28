@@ -143,7 +143,7 @@ const V = {
    const {error}=await sb.from("passenger_logs").update(u).eq("id",r.id);
    $("#sv").disabled=false;
    if(error) return toast(dbMsg(error));
-   toast("บันทึกการแก้ไขแล้ว"); go("home");
+   toast("บันทึกการแก้ไขแล้ว"); go("home"); showSlip({...r,...u});
   };
  },
  add(){
@@ -207,7 +207,7 @@ const V = {
  me(){
   $("#main").innerHTML=`<div class="card" style="margin-top:44px"><b>${esc(S.email)}</b>
    <p class="note">บทบาท: ${S.roles.map(r=>esc(ROLE_TH[r]||r)).join(", ")}</p></div>
-   <button class="btn alt" id="out">ออกจากระบบ</button><p class="muted" style="text-align:center;font-size:12px;margin-top:10px">เวอร์ชันแอป v46</p>`;
+   <button class="btn alt" id="out">ออกจากระบบ</button><p class="muted" style="text-align:center;font-size:12px;margin-top:10px">เวอร์ชันแอป v47</p>`;
   $("#out").onclick=async()=>{await sb.auth.signOut();location.reload()};
  }
 };
@@ -227,7 +227,7 @@ async function savePassenger(){
   const {error}=await sb.from("passenger_logs").insert(row);
   $("#sv").disabled=false;
   if(error) return toast(dbMsg(error));     // ไม่ล้างฟอร์ม ข้อมูลที่กรอกไม่หาย
-  toast("บันทึกแล้ว"); go("home");
+  toast("บันทึกแล้ว"); go("home"); showSlip(row);
 }
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
 boot();
