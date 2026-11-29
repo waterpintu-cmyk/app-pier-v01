@@ -159,9 +159,96 @@ async function drawFee(f,photos){
   const out=document.createElement("canvas");out.width=W*k;out.height=Math.ceil((y+60)*k);out.getContext("2d").drawImage(c,0,0);
   return {blob:await new Promise(res=>out.toBlob(res,"image/png")),no};
 }
-window.showFeeSlip=async function(f,photos){
-  const {blob,no}=await drawFee(f,photos||[]);
-  const text=["ใบสรุปค่าธรรมเนียมท่าเรือ",(window.S&&S.station&&S.station.name)||"",`เลขที่ ${no}`,`วันที่ ${fdate(f.fee_date)}`,`ผู้ขอใช้/ผู้ชำระ: ${f.requester||"–"}`,`ขนาดเรือ ${f.boat_size||"–"} จำนวน ${num(f.boat_count)} ลำ`,`จำนวนเงิน ${baht2(f.amount)} บาท`].filter(Boolean).join("\n");
-  return present(blob,`${no}.png`,text,photos||[]);
+// ---- ใบสรุปค่าธรรมเนียมรายวัน (แบบใหม่) เป็นรูป PNG สำหรับส่ง LINE ----
+const hmT=v=>{if(!v) return "–";const d=new Date(new Date(v).getTime()+7*3600e3);return d.toISOString().slice(11,16).replace(":",".")+" น."};
+async function drawDay(date,fees,slips){
+  const F='"ReportThai",sans-serif', NV="#2f3280", LT="#eef0fa", LN="#d5d7ec";
+  try{await Promise.all([document.fonts.load('700 30px ReportThai'),document.fonts.load('400 30px ReportThai')])}catch(e){}
+  const lg=await img("logo-smart.png");
+  const W=794,k=2,M=34, stn=(window.S&&S.station&&S.station.name)||"สถานีสะพานพระนั่งเกล้า";
+  const total=fees.reduce((s,f)=>s+Number(f.amount||0),0), cnt=fees.reduce((s,f)=>s+Number(f.boat_count||0),0);
+  const withSlip=fees.filter(f=>f._s&&f._s.length).length;
+  const rowsH=Math.max(fees.length,1)*30, tblH=34+38+rowsH+32, slipRows=Math.ceil(slips.length/2), sectH=slips.length?36+slipRows*158+14:0;
+  const H=Math.max(1123,270+130+Math.max(tblH,210)+14+sectH+80+80+80+40);
+  const c=document.createElement("canvas");c.width=W*k;c.height=(H+120)*k;const x=c.getContext("2d");x.scale(k,k);
+  const txt=(t,X,Y,px,al,col,w)=>{x.textAlign=al;x.fillStyle=col||"#222";x.font=`${w||400} ${px}px ${F}`;x.fillText(t,X,Y)};
+  const fit=(t,wd,px,w)=>{x.font=`${w||400} ${px}px ${F}`;t=String(t);while(x.measureText(t).width>wd&&t.length>2)t=t.slice(0,-1);return t};
+  const rr=(X,Y,w,h,r,fill,st)=>{x.beginPath();x.roundRect?x.roundRect(X,Y,w,h,r):x.rect(X,Y,w,h);if(fill){x.fillStyle=fill;x.fill()}if(st){x.strokeStyle=st;x.lineWidth=1;x.stroke()}};
+  x.fillStyle="#fff";x.fillRect(0,0,W,H+120);
+  x.fillStyle="#d9dbf2";x.beginPath();x.moveTo(W-150,0);x.lineTo(W-120,0);x.lineTo(W-150+35,0);x.lineTo(W-185,50);x.lineTo(W-215,50);x.fill();
+  x.fillStyle=NV;x.beginPath();x.moveTo(W-100,0);x.lineTo(W-60,0);x.lineTo(W-100-40,60);x.lineTo(W-140,60);x.closePath();x.fill();
+  x.fillStyle="#d9dbf2";x.beginPath();x.moveTo(W-50,0);x.lineTo(W,0);x.lineTo(W,40);x.lineTo(W-90,40);x.closePath();x.fill();
+  if(lg) x.drawImage(lg,M,26,70,70*lg.height/lg.width);
+  x.fillStyle=NV;x.fillRect(M+84,32,2,48);
+  txt("บริษัท สมาร์ทเทอร์มินอลคอร์ปอเรชั่น จำกัด",M+98,54,21,"left",NV,700);txt("Smart Terminal Corporation Co., Ltd.",M+98,76,14,"left","#666");
+  txt("ใบบันทึกค่าธรรมเนียมท่าเรือ",W/2,138,40,"center",NV,700);
+  txt("ท่าเรือ"+stn.replace(/^ท่าเรือ/,""),W/2,172,23,"center","#222");
+  txt("Daily Harbor Fee Record & Payment Slip Attachments",W/2,196,15,"center","#555");
+  x.fillStyle="#e4e6f6";x.beginPath();x.moveTo(M,246);for(let i=0;i<=(W-2*M);i+=4)x.lineTo(M+i,232+Math.sin(i/45)*4);x.lineTo(W-M,246);x.closePath();x.fill();
+  x.fillStyle="#3a3d8f";x.beginPath();x.moveTo(M+30,226);x.lineTo(M+110,226);x.lineTo(M+98,242);x.lineTo(M+42,242);x.closePath();x.fill();x.fillRect(M+56,212,40,14);x.fillRect(M+66,203,22,9);
+  x.fillRect(W-M-190,222,190,6);for(let i=0;i<5;i++)x.fillRect(W-M-180+i*40,228,6,18);
+  const ce=date, no="DFR-"+date.replace(/-/g,"");
+  const who=[...new Set(fees.map(f=>(f.requester||"").trim()).filter(Boolean))];
+  const cw=(W-2*M-20)/3, cards=[["วันที่",fdate(date)],["เลขที่เอกสาร",no],["จำนวนรายการ",fees.length+" รายการ"],["ผู้ขอใช้ / ผู้ชำระ",who.length?who.slice(0,2).join(", ")+(who.length>2?" +"+(who.length-2):""):"ไม่ระบุ"],["จุดบริการ / ท่าเรือ","ท่าเรือ"+stn.replace(/^ท่าเรือ/,"")],["ระบบออกเอกสาร","Smart Pier"]];
+  cards.forEach((cd,i)=>{const X=M+(i%3)*(cw+10),Y=262+Math.floor(i/3)*62;rr(X,Y,cw,54,8,LT);txt(cd[0],X+12,Y+20,12,"left","#555");txt(fit(cd[1],cw-24,17,700),X+12,Y+43,17,"left","#1d1f4a",700)});
+  let y=262+62*2+6;
+  const tw=500,cols=[34,60,100,96,46,54,56,54], hd=["ลำดับ","เวลาบันทึก","ผู้ชำระ","ขนาดเรือ","จำนวน","ต่อลำ","ยอดเงิน","หลักฐาน"];
+  rr(M,y,tw,34,0,NV);txt("รายการค่าธรรมเนียมท่าเรือประจำวัน",M+12,y+23,16,"left","#fff",700);
+  let ty=y+34;x.fillStyle="#e4e6f6";x.fillRect(M,ty,tw,38);
+  const colX=[];let cx=M;cols.forEach(w=>{colX.push(cx);cx+=w});
+  hd.forEach((h,i)=>txt(h,colX[i]+cols[i]/2,ty+24,12,"center","#222",700));ty+=38;
+  const rows=fees.length?fees:[];
+  rows.forEach((f,r)=>{
+    const vals=[r+1,hmT(f.created_at),f.requester||"–",f.boat_size||"",(f.boat_count??"")+" ลำ",f.boat_count>0?baht2(f.amount/f.boat_count):"–",baht2(f.amount),f._s?"สลิป "+f._s.join(","):"–"];
+    vals.forEach((v,i)=>{const left=i==2;txt(fit(v,cols[i]-8,12,i==6?700:400),left?colX[i]+5:colX[i]+cols[i]/2,ty+20,12,left?"left":"center","#222",i==6?700:400)});
+    x.strokeStyle=LN;x.lineWidth=1;x.strokeRect(M,ty,tw,30);ty+=30});
+  if(!rows.length){txt("ไม่มีรายการค่าธรรมเนียมในวันนี้",M+tw/2,ty+20,14,"center","#777");ty+=30}
+  x.fillStyle=NV;x.fillRect(M,ty,tw,32);
+  txt("รวม",colX[0]+17,ty+21,12,"center","#fff",700);txt(fees.length+" รายการ",colX[2],ty+21,12,"center","#fff",700);
+  txt(cnt+" ลำ",colX[4]+23,ty+21,12,"center","#fff",700);txt(baht2(total),colX[5]+27,ty+21,12,"center","#fff",700);txt(baht2(total),colX[6]+28,ty+21,12,"center","#fff",700);txt(slips.length+" ภาพ",colX[7]+27,ty+21,12,"center","#fff",700);ty+=32;
+  const sx=M+tw+12,sw=W-M-sx,sh=Math.max(ty-y,200);
+  const g=x.createLinearGradient(sx,y,sx+sw,y+sh);g.addColorStop(0,"#3a3d8f");g.addColorStop(1,"#262869");rr(sx,y,sw,sh,12,g);
+  txt("จำนวนเงินรวม",sx+sw/2,y+sh/2-44,17,"center","#fff");txt(baht2(total),sx+sw/2,y+sh/2+8,38,"center","#fff",700);txt("บาท",sx+sw/2,y+sh/2+32,17,"center","#fff");
+  const w=bahtWords(total);if(w){x.fillStyle="rgba(255,255,255,.5)";x.fillRect(sx+16,y+sh/2+46,sw-32,1);txt(fit("( "+w+" )",sw-20,14),sx+sw/2,y+sh/2+68,14,"center","#fff")}
+  y=y+Math.max(ty-y,sh)+16;
+  if(slips.length){
+    rr(M,y,W-2*M,36,0,NV);txt("แนบหลักฐานการโอนเงินประจำวัน",M+12,y+25,17,"left","#fff",700);txt("จำนวน "+slips.length+" รูป",W-M-12,y+24,13,"right","#fff");y+=36;
+    const gh=slipRows*158+8;rr(M,y,W-2*M,gh,0,"#f4f5fc",LN);
+    const cw2=(W-2*M-30)/2;
+    slips.forEach((s,i)=>{const X=M+10+(i%2)*(cw2+10),Y=y+10+Math.floor(i/2)*158;rr(X,Y,cw2,148,8,"#fff",LN);
+      const pw=cw2*.46;rr(X+8,Y+8,pw,132,6,"#eceef8");
+      if(s.im){x.save();x.beginPath();x.rect(X+8,Y+8,pw,132);x.clip();const sc=Math.min(pw/s.im.width,132/s.im.height);x.drawImage(s.im,X+8+(pw-s.im.width*sc)/2,Y+8+(132-s.im.height*sc)/2,s.im.width*sc,s.im.height*sc);x.restore()}
+      const tx=X+pw+20;txt("สลิปที่ "+s.n,tx,Y+34,19,"left",NV,700);
+      txt(fit(s.fee.requester||"ไม่ระบุผู้ชำระ",cw2-pw-30,14),tx,Y+56,14,"left","#222");txt("วันที่ "+fdate(date),tx,Y+76,13,"left","#222");txt("เวลาบันทึก "+hmT(s.fee.created_at),tx,Y+94,13,"left","#222");
+      txt(baht2(s.fee.amount)+" บาท",tx,Y+116,17,"left",NV,700);rr(tx,Y+122,92,20,10,"#e3f4ea");txt("แนบสลิปแล้ว",tx+46,Y+136,12,"center","#23764a",700)});
+    y+=gh+14}
+  rr(M,y,W-2*M,56,10,"#f4f5fc",LN);const q=(W-2*M)/4;
+  [["ยอดค่าธรรมเนียมรวม",baht2(total)+" บาท"],["จำนวนรายการค่าธรรมเนียม",String(fees.length)],["รายการที่แนบสลิปแล้ว",String(withSlip)],["รายการที่ยังไม่แนบสลิป",String(fees.length-withSlip)]].forEach((a,i)=>{txt(a[0],M+q*i+q/2,y+21,12,"center","#555");txt(a[1],M+q*i+q/2,y+45,19,"center",i==3&&fees.length-withSlip?"#b7571f":"#1d1f4a",700)});
+  y+=70;rr(M,y,110,28,0,NV);txt("หมายเหตุ",M+12,y+20,15,"left","#fff",700);y+=40;
+  x.setLineDash([2,3]);x.strokeStyle="#777";x.beginPath();x.moveTo(M,y);x.lineTo(W-M,y);x.stroke();x.setLineDash([]);y+=70;
+  [W*.28,W*.72].forEach((cx2,i)=>{x.strokeStyle="#333";x.beginPath();x.moveTo(cx2-110,y);x.lineTo(cx2+110,y);x.stroke();txt(i?"ผู้ตรวจสอบ":"ผู้จัดทำ",cx2,y+22,16,"center");txt("(................................)",cx2,y+44,15,"center")});
+  y+=70;x.strokeStyle=NV;x.lineWidth=1.5;x.beginPath();x.moveTo(M,y);x.lineTo(W-M,y);x.stroke();
+  const n=new Date(Date.now()+7*3600e3),p=v=>String(v).padStart(2,"0");
+  txt(`ออกเอกสาร ${n.getUTCDate()}/${n.getUTCMonth()+1}/${n.getUTCFullYear()+543} ${p(n.getUTCHours())}:${p(n.getUTCMinutes())} น. • ออกโดยระบบ Smart Pier`,W/2,y+22,13,"center","#555");
+  const out=document.createElement("canvas");out.width=W*k;out.height=Math.ceil((y+40)*k);out.getContext("2d").drawImage(c,0,0);
+  const bl=await new Promise(res=>out.toBlob(res,"image/png"));return {blob:bl,no,total};
+}
+async function dayData(date){
+  const {data:fees,error}=await sb.from("pier_fees").select("*").eq("station_id",S.station.id).eq("fee_date",date).order("created_at");
+  if(error) throw new Error(error.message);
+  const L=fees||[], slips=[];
+  if(L.length){
+    const {data:at}=await sb.from("attachments").select("pier_fee_id,storage_path,mime_type,created_at").in("pier_fee_id",L.map(f=>f.id)).order("created_at");
+    for(const f of L){ for(const a of (at||[]).filter(a=>a.pier_fee_id===f.id&&/^image\//.test(a.mime_type||""))){
+      const d=await sb.storage.from("attachments").download(a.storage_path); if(!d.data) continue;
+      slips.push({im:await blobImg(d.data),fee:f,n:slips.length+1}); (f._s=f._s||[]).push(slips.length)}}
+  }
+  return {fees:L,slips};
+}
+window.showFeeSlip=async function(f){
+  const date=(f&&f.fee_date)||(typeof f==="string"?f:null); if(!date) throw new Error("ไม่พบวันที่");
+  const {fees,slips}=await dayData(date), {blob,no,total}=await drawDay(date,fees,slips);
+  const text=["ใบบันทึกค่าธรรมเนียมท่าเรือ",(S.station&&S.station.name)||"",`เลขที่ ${no}`,`วันที่ ${fdate(date)}`,`${fees.length} รายการ รวม ${baht2(total)} บาท`,`( ${bahtWords(total)} )`,"","จัดทำโดย SMART TERMINAL"].join("\n");
+  return present(blob,`${no}.png`,text,[]);
 };
 })();

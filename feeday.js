@@ -100,7 +100,7 @@ function lineText(date,fees){const t=fees.reduce((s,f)=>s+Number(f.amount||0),0)
 window.showFeeDay=async function(date0){
   const old=document.getElementById("fdv"); if(old) old.remove();
   const v=document.createElement("div"); v.id="fdv";
-  v.innerHTML=`<div class="bar"><b>ใบค่าธรรมเนียมรายวัน</b><input type="date" id="fdD" value="${date0||today()}" max="${today()}"><button id="fdP">พิมพ์ / บันทึก PDF</button><button class="ln" id="fdL">ส่งสรุปไป LINE</button><button id="fdC">ปิด</button></div><div class="wrap" id="fdW"><div class="empty" style="color:#fff">กำลังโหลด…</div></div>`;
+  v.innerHTML=`<div class="bar"><b>ใบค่าธรรมเนียมรายวัน</b><input type="date" id="fdD" value="${date0||today()}" max="${today()}"><button id="fdP">พิมพ์ / บันทึก PDF</button><button class="ln" id="fdL">ส่งรูปไป LINE</button><button id="fdC">ปิด</button></div><div class="wrap" id="fdW"><div class="empty" style="color:#fff">กำลังโหลด…</div></div>`;
   document.body.appendChild(v);
   let cur=null;
   const fit=()=>v.style.setProperty("--fz",String(Math.max(.4,(innerWidth-8)/794)));
@@ -108,8 +108,7 @@ window.showFeeDay=async function(date0){
   const close=()=>{window.removeEventListener("resize",fit);v.remove()};
   $("#fdC").onclick=close;
   $("#fdP").onclick=()=>{try{window.print()}catch(e){toast("พิมพ์ไม่ได้บนอุปกรณ์นี้")}};
-  $("#fdL").onclick=()=>{ if(!cur) return; const tx=lineText($("#fdD").value,cur.fees);
-    if(navigator.share) navigator.share({text:tx}).catch(()=>{}); else location.href="https://line.me/R/msg/text/?"+encodeURIComponent(tx); };
+  $("#fdL").onclick=async()=>{ try{ $("#fdL").disabled=true; await window.showFeeSlip({fee_date:$("#fdD").value}); }catch(e){toast("สร้างรูปไม่สำเร็จ: "+e.message)} $("#fdL").disabled=false; };
   const go=async()=>{ const d=$("#fdD").value; if(!d) return;
     $("#fdW").innerHTML=`<div class="empty" style="color:#fff">กำลังโหลด…</div>`;
     try{ cur=await load(d); $("#fdW").innerHTML=html(d,cur);
