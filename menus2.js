@@ -72,13 +72,13 @@ async function crud(host,cfg,back){
       const r=row?await sb.from(cfg.table).update(o).eq("id",row.id).select().single():await sb.from(cfg.table).insert(o).select().single();
       if(r.error){$("#csv").disabled=false;return toast(dbMsg(r.error))}
       if(cfg.after){const m=await cfg.after(r.data,o,row,extra); if(m){$("#csv").disabled=false;return toast(m)}}
-      let blobs=null, fail=0;
+      let blobs=null, fail=0, ferr="";
       if(cfg.photos){ const fs=$("#c_ph")?[...$("#c_ph").files].slice(0,5):[]; blobs=row?await loadPhotos(cfg,r.data.id):[];
         for(const f of fs){ const blob=await resizeJpeg(f), path=`${S.station.id}/${r.data.id}/${crypto.randomUUID()}.jpg`;
           const up=await sb.storage.from("attachments").upload(path,blob,{contentType:"image/jpeg"});
           const ins=up.error?{error:up.error}:await sb.from("attachments").insert({station_id:S.station.id,storage_path:path,file_name:f.name,mime_type:"image/jpeg",captured_at:new Date(f.lastModified).toISOString(),[cfg.photos]:r.data.id});
-          if(ins.error){fail++; if(!up.error) await sb.storage.from("attachments").remove([path]);} else blobs.push(blob); } }
-      toast(fail?`บันทึกแล้ว แต่แนบรูปไม่สำเร็จ ${fail} ไฟล์ (เปิดรายการแล้วแนบใหม่)`:"บันทึกแล้ว");
+          if(ins.error){fail++; ferr=ins.error.message||""; if(!up.error) await sb.storage.from("attachments").remove([path]);} else blobs.push(blob); } }
+      if(fail){ const need=/pier_fee_id|schema cache|column/i.test(ferr); alert(`บันทึกข้อมูลแล้ว แต่แนบรูปไม่สำเร็จ ${fail} ไฟล์\n\n`+(need?"สาเหตุ: ฐานข้อมูลยังไม่ได้รัน migration 0004_fee_attachments.sql (ยังไม่มีคอลัมน์ pier_fee_id)\nให้รันไฟล์นี้ใน Supabase › SQL Editor แล้วแนบรูปใหม่":("สาเหตุ: "+ferr))); } else toast("บันทึกแล้ว");
       cfg.reload();
       if(cfg.slip){ try{ await cfg.slip(r.data,blobs||[]) }catch(e){ toast("สร้างสลิปไม่สำเร็จ: "+e.message) } }
     };
