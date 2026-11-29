@@ -43,10 +43,11 @@ async function crud(host,cfg,back){
   const {data,error}=await q;
   if(error) return host.innerHTML=`<div class="card err">${esc(dbMsg(error))}</div>`;
   const list=()=>{
-    host.innerHTML=`${w?`<button class="btn" id="cnew">＋ ${esc(cfg.add||"เพิ่มรายการ")}</button>`:""}
+    host.innerHTML=`${cfg.dayReport?`<button class="btn alt" id="cday" style="margin-bottom:10px">ใบสรุปรายวัน (พิมพ์ / แนบสลิป)</button>`:""}${w?`<button class="btn" id="cnew">＋ ${esc(cfg.add||"เพิ่มรายการ")}</button>`:""}
      <h2>${esc(cfg.title)}${cfg.noMonth?"":" (เดือนนี้)"} · ${data.length}</h2>
      ${data.map((r,i)=>{const [t,s,e,c]=cfg.label(r);return `<button class="dayrow" data-i="${i}"><span><b>${esc(t)}</b><small>${esc(s||"")}</small></span><span class="dtot" ${c?`style="color:${c}"`:""}>${esc(e||"")} ›</span></button>`}).join("")||`<p class="note">ยังไม่มีรายการ</p>`}`;
     if($("#cnew")) $("#cnew").onclick=()=>form(null);
+    if($("#cday")) $("#cday").onclick=()=>cfg.dayReport();
     host.querySelectorAll("[data-i]").forEach(x=>x.onclick=()=>form(data[+x.dataset.i]));
   };
   const form=async row=>{
@@ -123,7 +124,7 @@ V.mnt=()=>page("ซ่อมบำรุง",[["งานซ่อม",{
 let FEES=[];
 V.fee=()=>page("ค่าธรรมเนียม",[
  ["ค่าธรรมเนียม",{
-  table:"pier_fees",title:"ค่าธรรมเนียมที่เก็บ",add:"บันทึกค่าธรรมเนียม",canW:W_FIN,photos:"pier_fee_id",slip:(rec,blobs)=>window.showFeeSlip(rec,blobs),
+  table:"pier_fees",title:"ค่าธรรมเนียมที่เก็บ",add:"บันทึกค่าธรรมเนียม",canW:W_FIN,photos:"pier_fee_id",slip:(rec,blobs)=>window.showFeeSlip(rec,blobs),dayReport:()=>window.showFeeDay(),
   query:(q,[a,b])=>q.gte("fee_date",a).lte("fee_date",b).order("fee_date",{ascending:false}),
   def:()=>({fee_date:ymd(bkk()),boat_count:1}),
   fields:[{k:"fee_date",l:"วันที่",t:"date",req:1},{k:"requester",l:"ผู้ขอใช้/ผู้ชำระ"},{k:"boat_size",l:"ขนาดเรือ",req:1,ph:"เช่น ไม่เกิน 10 เมตร"},{k:"boat_count",l:"จำนวนเรือ",t:"num",req:1},{k:"amount",l:"จำนวนเงิน (บาท)",t:"num",req:1}],

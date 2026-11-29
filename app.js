@@ -121,12 +121,12 @@ const V = {
   $("#dl").querySelectorAll(".dayrow").forEach(b=>b.onclick=()=>V.day(L.find(r=>r.id===b.dataset.id)));
  },
  day(r){
-  const w=canWrite(), f=(id,l,k)=>`<div><label class="l" for="${id}">${l}</label><input class="in" id="${id}" type="number" inputmode="numeric" min="0" value="${r[k]}" ${w?"":"disabled"}></div>`;
+  const w=canWrite(), f=(id,l,k)=>`<div><label class="l" for="${id}">${l}</label><input class="in" id="${id}" type="number" inputmode="numeric" min="0" value="${r[k]??""}" ${w?"":"disabled"}></div>`;
   $("#main").scrollTop=0;
   $("#main").innerHTML=`<button class="btn alt" id="bk" style="margin:0 0 12px">‹ กลับ</button>
    <div class="card"><b style="font-size:18px">${fdate(r.log_date)}</b>
    <label class="l" for="ft">ประเภทวัน</label><select class="in" id="ft" ${w?"":"disabled"}><option value="workday">วันทำงาน</option><option value="holiday">วันหยุด</option></select>
-   <div class="grid2">${f("fe","เรือไฟฟ้า (คน)","electric_pax")}${f("fx","เรือด่วน (คน)","express_pax")}${f("fm","เร่งด่วนเช้า","morning_peak")}${f("fv","เร่งด่วนเย็น","evening_peak")}${f("fhr","HEAVEN GATE (รอบ)","heaven_gate_rounds")}${f("fhp","HEAVEN GATE (คน)","heaven_gate_pax")}</div>
+   <div class="grid2">${f("fe","เรือไฟฟ้า (คน)","electric_pax")}${f("fx","เรือด่วน (คน)","express_pax")}${f("fm","เร่งด่วนเช้า","morning_peak")}${f("fv","เร่งด่วนเย็น","evening_peak")}${f("fhr","HEAVEN GATE (รอบ)","heaven_gate_rounds")}${f("fhp","HEAVEN GATE (คน)","heaven_gate_pax")}${f("fet","เที่ยวเรือไฟฟ้า (ถ้ามี)","electric_trips")}${f("fxt","เที่ยวเรือด่วน (ถ้ามี)","express_trips")}</div>
    <div class="err" id="r2"></div>
    <label class="l" for="fn">หมายเหตุ</label><input class="in" id="fn" value="${esc(r.note||"")}" ${w?"":"disabled"}>
    <button class="btn alt" id="slp" style="background:#06c755;color:#fff;margin-bottom:8px">สลิป / ส่งไป LINE</button>
@@ -135,14 +135,16 @@ const V = {
   $("#slp").onclick=async()=>{try{await showSlip(r)}catch(e){toast("สร้างสลิปไม่สำเร็จ: "+e.message)}};
   if(w) $("#sv").onclick=async()=>{
    const v=id=>$(id).value, n=id=>v(id)===""?NaN:Number(v(id));
-   const u={day_type:v("#ft"),electric_pax:n("#fe"),express_pax:n("#fx"),morning_peak:n("#fm"),evening_peak:n("#fv"),heaven_gate_rounds:n("#fhr"),heaven_gate_pax:n("#fhp"),note:v("#fn").trim()||null};
+   const u={day_type:v("#ft"),electric_pax:n("#fe"),express_pax:n("#fx"),morning_peak:n("#fm"),evening_peak:n("#fv"),heaven_gate_rounds:n("#fhr"),heaven_gate_pax:n("#fhp"),electric_trips:v("#fet")===""?null:Number(v("#fet")),express_trips:v("#fxt")===""?null:Number(v("#fxt")),note:v("#fn").trim()||null};
    const ks=["electric_pax","express_pax","morning_peak","evening_peak","heaven_gate_rounds","heaven_gate_pax"];
    $("#r2").textContent="";
    if(ks.some(k=>!Number.isInteger(u[k])||u[k]<0)) return $("#r2").textContent="กรอกจำนวนเป็นเลขจำนวนเต็มตั้งแต่ 0 ขึ้นไปให้ครบ";
+   if([u.electric_trips,u.express_trips].some(x=>x!==null&&(!Number.isInteger(x)||x<0))) return $("#r2").textContent="เที่ยวเรือต้องเป็นเลขจำนวนเต็มตั้งแต่ 0 ขึ้นไป (หรือเว้นว่าง)";
    if(u.day_type==="holiday"&&u.express_pax>0) return $("#r2").textContent="เรือด่วนไม่วิ่งวันหยุด ต้องเป็น 0";
    if(u.morning_peak+u.evening_peak!==u.electric_pax+u.express_pax) return $("#r2").textContent=`เช้า+เย็น (${u.morning_peak+u.evening_peak}) ต้องเท่ากับ ไฟฟ้า+เรือด่วน (${u.electric_pax+u.express_pax})`;
+   const uSend={...u}; for(const k of ["electric_trips","express_trips"]) if(uSend[k]===null&&r[k]===undefined) delete uSend[k];
    $("#sv").disabled=true;
-   const {error}=await sb.from("passenger_logs").update(u).eq("id",r.id);
+   const {error}=await sb.from("passenger_logs").update(uSend).eq("id",r.id);
    $("#sv").disabled=false;
    if(error) return toast(dbMsg(error));
    toast("บันทึกการแก้ไขแล้ว"); go("home"); try{await showSlip({...r,...u})}catch(e){toast("สร้างสลิปไม่สำเร็จ: "+e.message)}
@@ -158,7 +160,9 @@ const V = {
    <div><label class="l" for="fm">เร่งด่วนเช้า</label><input class="in" id="fm" type="number" inputmode="numeric" min="0"></div>
    <div><label class="l" for="fv">เร่งด่วนเย็น</label><input class="in" id="fv" type="number" inputmode="numeric" min="0"></div>
    <div><label class="l" for="fhr">HEAVEN GATE (รอบ)</label><input class="in" id="fhr" type="number" inputmode="numeric" min="0" value="0"></div>
-   <div><label class="l" for="fhp">HEAVEN GATE (คน)</label><input class="in" id="fhp" type="number" inputmode="numeric" min="0" value="0"></div></div>
+   <div><label class="l" for="fhp">HEAVEN GATE (คน)</label><input class="in" id="fhp" type="number" inputmode="numeric" min="0" value="0"></div>
+   <div><label class="l" for="fet">เที่ยวเรือไฟฟ้า (ถ้ามี)</label><input class="in" id="fet" type="number" inputmode="numeric" min="0"></div>
+   <div><label class="l" for="fxt">เที่ยวเรือด่วน (ถ้ามี)</label><input class="in" id="fxt" type="number" inputmode="numeric" min="0"></div></div>
    <div class="err" id="r2"></div>
    <label class="l" for="fn">หมายเหตุ</label><input class="in" id="fn" placeholder="ถ้ามี">
    <button class="btn" id="sv">บันทึก</button></div>
@@ -209,7 +213,7 @@ const V = {
  me(){
   $("#main").innerHTML=`<div class="card" style="margin-top:44px"><b>${esc(S.email)}</b>
    <p class="note">บทบาท: ${S.roles.map(r=>esc(ROLE_TH[r]||r)).join(", ")}</p></div>
-   <div class="card" id="fpBox" style="margin:0 0 12px"></div><button class="btn alt" id="out">ออกจากระบบ</button><p class="muted" style="text-align:center;font-size:12px;margin-top:10px">เวอร์ชันแอป v57</p>`;
+   <div class="card" id="fpBox" style="margin:0 0 12px"></div><button class="btn alt" id="out">ออกจากระบบ</button><p class="muted" style="text-align:center;font-size:12px;margin-top:10px">เวอร์ชันแอป v59</p>`;
   if(window.fontPicker) fontPicker($("#fpBox"));
   $("#out").onclick=async()=>{await sb.auth.signOut();location.reload()};
  }
@@ -218,11 +222,13 @@ async function savePassenger(){
   const v=id=>$(id).value, n=id=>v(id)===""?NaN:Number(v(id));
   $("#r1").textContent=$("#r2").textContent="";
   const row={station_id:S.station.id,log_date:v("#fd"),day_type:v("#ft"),electric_pax:n("#fe"),express_pax:n("#fx"),
-    morning_peak:n("#fm"),evening_peak:n("#fv"),heaven_gate_rounds:n("#fhr"),heaven_gate_pax:n("#fhp"),note:v("#fn").trim()||null};
+    morning_peak:n("#fm"),evening_peak:n("#fv"),heaven_gate_rounds:n("#fhr"),heaven_gate_pax:n("#fhp"),electric_trips:v("#fet")===""?null:Number(v("#fet")),express_trips:v("#fxt")===""?null:Number(v("#fxt")),note:v("#fn").trim()||null};
+  for(const k of ["electric_trips","express_trips"]) if(row[k]===null) delete row[k];
   if(!row.log_date) return $("#r1").textContent="เลือกวันที่";
   if(row.log_date>ymd(bkk())) return $("#r1").textContent="วันที่ห้ามเป็นอนาคต";
   const f=["electric_pax","express_pax","morning_peak","evening_peak","heaven_gate_rounds","heaven_gate_pax"];
   if(f.some(k=>!Number.isInteger(row[k])||row[k]<0)) return $("#r2").textContent="กรอกจำนวนเป็นเลขจำนวนเต็มตั้งแต่ 0 ขึ้นไปให้ครบ";
+  if([row.electric_trips,row.express_trips].some(x=>x!==null&&(!Number.isInteger(x)||x<0))) return $("#r2").textContent="เที่ยวเรือต้องเป็นเลขจำนวนเต็มตั้งแต่ 0 ขึ้นไป (หรือเว้นว่าง)";
   if(row.day_type==="holiday"&&row.express_pax>0) return $("#r2").textContent="เรือด่วนไม่วิ่งวันหยุด ต้องเป็น 0";
   if(row.morning_peak+row.evening_peak!==row.electric_pax+row.express_pax)
     return $("#r2").textContent=`เช้า+เย็น (${row.morning_peak+row.evening_peak}) ต้องเท่ากับ ไฟฟ้า+เรือด่วน (${row.electric_pax+row.express_pax})`;
